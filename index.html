@@ -169,7 +169,7 @@ function pintarDif(){
   const promos=uniq(a.variantes.filter(v=>v.tn!=null&&v.tnpub).map(v=>v.tnpromo||0));
   const promoTxt=promos.filter(x=>x).length?'<div class="mini">promo '+promos.filter(x=>x).map(peso).join(' / ')+'</div>':'';
   const pl=a.planilla;
-  h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}${a.alias?' ('+a.alias+')':''}</div><div class="mini">${a.temps.join(', ')} · stock ${a.stock} · ${a.lista?(a.lista==='principal'?'Lista PV':'Anteriores')+(a.desc?' '+a.desc+'%':''):'fuera de lista'} · <a href="#" onclick="ver('${a.k}');return false">${abiertos.has(a.k)?'ocultar':'ver'} variantes</a></div></td>
+  h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}${a.alias?' ('+a.alias+')':''}</div><div class="mini">${a.temps.join(', ')} · stock ${a.stock} · ${a.lista?(a.lista==='principal'?'Lista PV':'Anteriores')+(a.desc?' '+a.desc+'%':''):'fuera de lista'} · <a href="#" onclick="ver('${a.k}');return false">${abiertos.has(a.k)?'ocultar':'ver'} temporadas</a></div></td>
   <td>${a.issues.map(k=>`<span class="tag ${TAG[k][0]}">${TAG[k][1]}</span>`).join('')}</td>
   <td class="n">${ecs.map(v=>box(v,ecs.length>1||v<1000)).join('<br>')}</td>
   <td class="n">${pl?box(pl.precio,a.issues.includes('planilla')&&Math.abs(pl.precio-a.precio)>1)+(pl.desc?'<div class="mini">'+pl.desc+'% · transf. '+peso(pl.transf)+'</div>':''):'<span class="mini">no está</span>'}</td>
@@ -182,12 +182,20 @@ function pintarDif(){
 // ===== selección de variantes por temporada =====
 const SEL={};
 function selDe(k){return SEL[k]||(SEL[k]=new Set())}
+// Pablo 02/12: se ve solo artículo y temporada (sin variantes). Si una temporada tiene dos precios, se muestran en rojo.
 function filasVar(a,modo){
  const s=selDe(a.k),temps=uniq(a.variantes.map(v=>v.temp)).sort((x,y)=>(x!=='V27')-(y!=='V27')||x.localeCompare(y));
- const chips=temps.map(t=>{const vs=a.variantes.filter(v=>v.temp===t),on=vs.every(v=>s.has(v.vid));return `<label class="tag" style="background:${on?'#e0e7ff':'#f1f5f9'};color:${on?'#3730a3':'#475569'};cursor:pointer"><input type="checkbox" ${on?'checked':''} onchange="tildarTemp('${a.k}','${t}',this.checked)" style="margin:0 4px 0 0;vertical-align:-2px">${t} (${vs.length})</label>`}).join(' ');
- const cab=`<tr class="det"><td></td><td colspan="${modo==='dif'?6:7}"><span class="mini">Tildá las temporadas o variantes y después “Aplicar” cambia solo esas:</span> ${chips} <a href="#" class="mini" onclick="SEL['${a.k}']=new Set();pintar();return false">limpiar</a>${s.size?` · <b class="mini" style="color:#3730a3">${s.size} tildadas</b>`:''}</td></tr>`;
- return cab+a.variantes.map(v=>{const tn=v.tn==null?'—':peso(v.tn)+(v.tnpromo?' <span class="mini">promo '+peso(v.tnpromo)+'</span>':'');const nom=`<label style="cursor:pointer"><input type="checkbox" ${s.has(v.vid)?'checked':''} onchange="tildar('${a.k}',${v.vid},this.checked)" style="margin-right:6px;vertical-align:-2px">${v.sku}</label> <span class="mini">· stock ${v.stock}${v.tnprod?' · '+v.tnprod+(v.tnpub===false?' (no publicado)':''):''}</span>`;
-  return modo==='dif'?`<tr class="det"><td></td><td colspan="2">${nom}</td><td class="n">${peso(v.ecomm)}</td><td></td><td class="n">${tn}</td><td></td></tr>`:`<tr class="det"><td></td><td colspan="2">${nom}</td><td class="n">${peso(v.ecomm)}</td><td colspan="2" class="n">web ${tn}</td><td></td><td></td></tr>`}).join('');
+ const pesos=arr=>arr.map(peso).join(' / ');
+ let h=`<tr class="det"><td></td><td colspan="${modo==='dif'?6:7}"><span class="mini">Tildá las temporadas y después “Aplicar” cambia solo esas.</span> <a href="#" class="mini" onclick="SEL['${a.k}']=new Set();pintar();return false">limpiar</a></td></tr>`;
+ temps.forEach(t=>{
+  const vs=a.variantes.filter(v=>v.temp===t),on=vs.every(v=>s.has(v.vid)),stock=vs.reduce((x,v)=>x+v.stock,0);
+  const ecs=uniq(vs.map(v=>v.ecomm)).sort((x,y)=>y-x),tns=uniq(vs.filter(v=>v.tn!=null).map(v=>v.tn)).sort((x,y)=>y-x),prs=uniq(vs.filter(v=>v.tn!=null&&v.tnpromo).map(v=>v.tnpromo));
+  const ec=`<span style="${ecs.length>1?'color:#dc2626;font-weight:600':''}">${pesos(ecs)}</span>`;
+  const tn=tns.length?`<span style="${tns.some(x=>!ecs.includes(x))?'color:#dc2626;font-weight:600':''}">${pesos(tns)}</span>${prs.length?' <span class="mini">promo '+pesos(prs)+'</span>':''}`:'<span class="mini">no vinculado</span>';
+  const nom=`<label style="cursor:pointer;font-weight:600"><input type="checkbox" ${on?'checked':''} onchange="tildarTemp('${a.k}','${t}',this.checked)" style="margin-right:8px;vertical-align:-2px">${a.nombre}-${t}</label> <span class="mini">· stock ${stock}${ecs.length>1?' · <b style="color:#dc2626">'+ecs.length+' precios distintos en esta temporada</b>':''}</span>`;
+  h+=modo==='dif'?`<tr class="det"><td></td><td colspan="2">${nom}</td><td class="n">${ec}</td><td></td><td class="n">${tn}</td><td></td></tr>`:`<tr class="det"><td></td><td colspan="2">${nom}</td><td class="n">${ec}</td><td colspan="2" class="n">web ${tn}</td><td></td><td></td></tr>`;
+ });
+ return h;
 }
 function tildar(k,vid,on){const s=selDe(k);on?s.add(vid):s.delete(vid);pintar()}
 function tildarTemp(k,t,on){const a=D.articulos.find(x=>x.k===k),s=selDe(k);a.variantes.filter(v=>v.temp===t).forEach(v=>on?s.add(v.vid):s.delete(v.vid));pintar()}
@@ -220,7 +228,7 @@ async function aplicar(k,btn){
  if(!v||v<1000)return toast('Elegí un precio tocando una de las columnas o escribilo en el campo.');
  const s=selDe(k),vids=[...s],vs=vids.length?a.variantes.filter(x=>s.has(x.vid)):a.variantes;
  const tsel=uniq(vs.map(x=>x.temp)).join(', ');
- if(!confirm(`¿Poner ${peso(v)} a ${a.nombre} en EcommApp y en Tienda Nube?\n\n${vids.length?'Solo las '+vs.length+' variantes tildadas ('+tsel+').':'Todas las variantes ('+vs.length+', temporadas '+tsel+'). Para cambiar solo algunas temporadas, abrí “ver variantes” y tildalas.'}`+(a.desc?`\nEn la web queda con ${a.desc}% de descuento: ${peso(v*(1-a.desc/100))}.`:'')))return;
+ if(!confirm(`¿Poner ${peso(v)} a ${a.nombre} en EcommApp y en Tienda Nube?\n\n${vids.length?'Solo las temporadas tildadas: '+tsel+' ('+vs.length+' variantes).':'Todas las variantes ('+vs.length+', temporadas '+tsel+'). Para cambiar solo algunas temporadas, abrí “ver temporadas” y tildalas.'}`+(a.desc?`\nEn la web queda con ${a.desc}% de descuento: ${peso(v*(1-a.desc/100))}.`:'')))return;
  btn.disabled=true;btn.textContent='Aplicando…';
  try{const r=await api(vids.length?{accion:'aplicar',k:k,precio:v,vids:vids}:{accion:'aplicar',k:k,precio:v});
   if(r.ok||r.ecomm)delete SEL[k];
@@ -235,7 +243,7 @@ function filasLista(cual){return D.articulos.filter(a=>a.lista===cual).sort((x,y
 function pintarLista(cual){
  const A=filtrar(filasLista(cual));
  let h='<table><tr><th>Marca</th><th>Artículo</th><th class="n">Precio lista</th><th class="n">3 - 6 cuotas sin interés</th><th>Desc.</th><th class="n">Transferencia</th><th class="n">Stock</th><th class="n">Cambiar precio</th></tr>';
- A.forEach(a=>{const cam=a.issues.filter(i=>i==='planilla'||i==='nueva'),tb=tambien(a);h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}-${a.temps[0]}${a.alias?' ('+a.alias+')':''} ${cam.map(k=>`<span class="tag ${TAG[k][0]}">${k==='nueva'?'Nueva':'Cambió'}</span>`).join('')}</div><div class="mini">${tb?tb+' · ':''}<a href="#" onclick="ver('${a.k}');return false">${abiertos.has(a.k)?'ocultar':'ver'} variantes</a></div></td><td class="n">${peso(a.precio)}</td><td class="n" style="${a.desc?'color:#b3261e':''}">${peso(a.cuotas)}</td><td>${descCtl(a)}</td><td class="n"><b>${peso(a.transf)}</b></td><td class="n">${a.stock}</td><td class="n"><div class="acc"><input id="p_${a.k}" placeholder="$ precio" inputmode="numeric" style="width:100px"><button class="btn pri sm" onclick="aplicar('${a.k}',this)">Aplicar</button></div></td></tr>`;
+ A.forEach(a=>{const cam=a.issues.filter(i=>i==='planilla'||i==='nueva'),tb=tambien(a);h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}-${a.temps[0]}${a.alias?' ('+a.alias+')':''} ${cam.map(k=>`<span class="tag ${TAG[k][0]}">${k==='nueva'?'Nueva':'Cambió'}</span>`).join('')}</div><div class="mini">${tb?tb+' · ':''}<a href="#" onclick="ver('${a.k}');return false">${abiertos.has(a.k)?'ocultar':'ver'} temporadas</a></div></td><td class="n">${peso(a.precio)}</td><td class="n" style="${a.desc?'color:#b3261e':''}">${peso(a.cuotas)}</td><td>${descCtl(a)}</td><td class="n"><b>${peso(a.transf)}</b></td><td class="n">${a.stock}</td><td class="n"><div class="acc"><input id="p_${a.k}" placeholder="$ precio" inputmode="numeric" style="width:100px"><button class="btn pri sm" onclick="aplicar('${a.k}',this)">Aplicar</button></div></td></tr>`;
   if(abiertos.has(a.k))h+=filasVar(a,'lista')});
  $('#tabla').innerHTML=A.length?h+'</table>':'<div class="vacio">Sin artículos.</div>';
 }
