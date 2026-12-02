@@ -174,10 +174,24 @@ function pintarDif(){
   <td class="n">${ecs.map(v=>box(v,ecs.length>1||v<1000)).join('<br>')}</td>
   <td class="n">${pl?box(pl.precio,a.issues.includes('planilla')&&Math.abs(pl.precio-a.precio)>1)+(pl.desc?'<div class="mini">'+pl.desc+'% · transf. '+peso(pl.transf)+'</div>':''):'<span class="mini">no está</span>'}</td>
   <td class="n">${tns.length?tns.map(v=>box(v,a.variantes.some(x=>x.tn===v&&Math.abs(x.tn-x.ecomm)>1))).join('<br>')+promoTxt:'<span class="mini">no vinculado</span>'}</td>
-  <td class="n"><div class="acc"><input id="p_${a.k}" placeholder="$ precio" inputmode="numeric" value="${elegido[a.k]?Math.round(elegido[a.k]):''}"><button class="btn pri sm" onclick="aplicar('${a.k}',this)">Aplicar</button></div></td></tr>`;
+  <td class="n"><div class="acc"><input id="p_${a.k}" placeholder="$ precio" inputmode="numeric" value="${elegido[a.k]?Math.round(elegido[a.k]):''}"><button class="btn pri sm" onclick="aplicar('${a.k}',this)">Aplicar</button></div>${descCtl(a)}</td></tr>`;
   if(abiertos.has(a.k))h+=a.variantes.map(v=>`<tr class="det"><td></td><td colspan="2">${v.sku} <span class="mini">· stock ${v.stock}${v.tnprod?' · '+v.tnprod+(v.tnpub===false?' (no publicado)':''):''}</span></td><td class="n">${peso(v.ecomm)}</td><td></td><td class="n">${v.tn==null?'—':peso(v.tn)+(v.tnpromo?' <span class="mini">promo '+peso(v.tnpromo)+'</span>':'')}</td><td></td></tr>`).join('');
  });
  $('#tabla').innerHTML=h+'</table>';
+}
+function descCtl(a){return `<div class="acc" style="margin-top:6px"><span class="mini">Desc.</span><input class="dsc" id="d_${a.k}" inputmode="decimal" value="${a.desc||0}" style="width:58px;padding:5px 8px"><span class="mini">%</span><button class="btn sec sm" onclick="descuento('${a.k}',this)" title="Cambia el descuento solo en la planilla y en Tienda Nube">Guardar</button></div>`}
+async function descuento(k,btn){
+ const a=D.articulos.find(x=>x.k===k),d=Number(($('#d_'+CSS.escape(k)).value||'').replace(',','.'));
+ if(isNaN(d)||d<0||d>90)return toast('El descuento tiene que ser un número entre 0 y 90.');
+ if(d===a.desc)return toast('Ese ya es el descuento actual.');
+ const promo=Math.round(a.precio*(1-d/100));
+ if(!confirm(`¿Cambiar el descuento de ${a.nombre} a ${d}%?\n\nPlanilla: ${peso(a.precio)} → ${d?peso(promo)+' en cuotas':'sin descuento'}.\nTienda Nube: ${d?'precio promocional '+peso(promo):'se quita el precio promocional'}${a.lista==='principal'?' (solo variantes V27)':''}.\nEcommApp no cambia.`))return;
+ btn.disabled=true;btn.textContent='Guardando…';
+ try{const r=await api({accion:'aplicar',k:k,desc:d});
+  if(r.articulo){const i=D.articulos.findIndex(x=>x.k===k);D.articulos[i]=r.articulo}
+  toast((r.ok?'✅ Descuento guardado: ':'⚠️ Guardado con errores: ')+`${d}% · Tienda Nube ${r.tn?r.tn.cambiadas:0} variantes${r.tn&&r.tn.errores?', '+r.tn.errores+' con error':''}${r.error&&r.error!=='parcial'?' · '+r.error:''}. La planilla se actualiza al descargarla.`);
+  pintar();
+ }catch(e){toast('No se pudo guardar el descuento: '+e.message);btn.disabled=false;btn.textContent='Guardar'}
 }
 function ver(k){abiertos.has(k)?abiertos.delete(k):abiertos.add(k);pintar()}
 function elegir(k,val){elegido[k]=val;pintar()}
@@ -198,7 +212,7 @@ function filasLista(cual){return D.articulos.filter(a=>a.lista===cual).sort((x,y
 function pintarLista(cual){
  const A=filtrar(filasLista(cual));
  let h='<table><tr><th>Marca</th><th>Artículo</th><th class="n">Precio lista</th><th class="n">3 - 6 cuotas sin interés</th><th>Desc.</th><th class="n">Transferencia</th><th class="n">Stock</th><th></th></tr>';
- A.forEach(a=>{const cam=a.issues.filter(i=>i==='planilla'||i==='nueva');h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}-${a.temps[0]}${a.alias?' ('+a.alias+')':''}</div>${a.temps.length>1?'<div class="mini">también '+a.temps.slice(1).join(', ')+'</div>':''}</td><td class="n">${peso(a.precio)}</td><td class="n" style="${a.desc?'color:#b3261e':''}">${peso(a.cuotas)}</td><td>${a.desc?a.desc+'%':'S/DESC'}</td><td class="n"><b>${peso(a.transf)}</b></td><td class="n">${a.stock}</td><td>${cam.map(k=>`<span class="tag ${TAG[k][0]}">${k==='nueva'?'Nueva':'Cambió'}</span>`).join('')}</td></tr>`});
+ A.forEach(a=>{const cam=a.issues.filter(i=>i==='planilla'||i==='nueva');h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}-${a.temps[0]}${a.alias?' ('+a.alias+')':''}</div>${a.temps.length>1?'<div class="mini">también '+a.temps.slice(1).join(', ')+'</div>':''}</td><td class="n">${peso(a.precio)}</td><td class="n" style="${a.desc?'color:#b3261e':''}">${peso(a.cuotas)}</td><td>${descCtl(a)}</td><td class="n"><b>${peso(a.transf)}</b></td><td class="n">${a.stock}</td><td>${cam.map(k=>`<span class="tag ${TAG[k][0]}">${k==='nueva'?'Nueva':'Cambió'}</span>`).join('')}</td></tr>`});
  $('#tabla').innerHTML=A.length?h+'</table>':'<div class="vacio">Sin artículos.</div>';
 }
 async function imprimir(cual){
