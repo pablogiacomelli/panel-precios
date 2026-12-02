@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de precios · MAHRA</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--azul:#3c67fd;--azul2:#6097ff;--violeta:#ce61ff;--txt:#182640;--gris:#6b7280;--borde:#e5e7eb;--fondo:#f4f6fb;--err:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:Poppins,system-ui,sans-serif;color:var(--txt);background:var(--fondo);font-size:14px}
+.app{display:flex;min-height:100vh}
+.side{width:230px;background:#fff;border-right:1px solid var(--borde);padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.logo{font-weight:700;font-size:20px;background:linear-gradient(91deg,var(--violeta),var(--azul));-webkit-background-clip:text;background-clip:text;color:transparent;margin:0 8px 24px}
+.nav a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;color:var(--txt);text-decoration:none;font-weight:500;cursor:pointer;margin-bottom:4px}
+.nav a.on{background:linear-gradient(-69.64deg,var(--azul),var(--azul2));color:#fff;box-shadow:0 4px 12px rgba(60,103,253,.25)}
+.nav a:not(.on):hover{background:#eef2ff}
+.nav .cnt{margin-left:auto;background:#fee2e2;color:#991b1b;border-radius:999px;font-size:11px;padding:1px 8px}
+.nav a.on .cnt{background:rgba(255,255,255,.25);color:#fff}
+.user{margin-top:auto;font-size:12px;color:var(--gris);padding:8px}
+.user a{color:var(--azul);cursor:pointer}
+.main{flex:1;padding:24px 28px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:22px;margin:0;font-weight:600}
+.sub{color:var(--gris);font-size:12.5px;margin-top:2px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font:600 13px Poppins;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.btn.pri{background:linear-gradient(91deg,#5f9bff,#a24df5);color:#fff;box-shadow:0 4px 12px rgba(96,108,255,.3)}
+.btn.sec{background:#fff;color:var(--azul);border:1px solid #c7d2fe}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 3px rgba(24,38,64,.06);cursor:pointer}
+.kpi .n{font-size:26px;font-weight:600}
+.kpi .l{color:var(--gris);font-size:12.5px}
+.kpi.alerta .n{color:var(--err)}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(24,38,64,.06);overflow:auto}
+.filtros{display:flex;gap:10px;padding:14px 16px;border-bottom:1px solid var(--borde);flex-wrap:wrap;align-items:center}
+input,select{font:13px Poppins;border:1px solid #d1d5db;border-radius:10px;padding:8px 12px;color:var(--txt);background:#fff}
+input:focus,select:focus{outline:2px solid #c7d2fe;border-color:var(--azul)}
+table{width:100%;border-collapse:collapse}
+th{background:#f8fafc;text-align:left;font-weight:600;font-size:12px;color:var(--gris);padding:10px 12px;border-bottom:1px solid var(--borde)}
+td{padding:10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap}
+.art{font-weight:600}.mini{color:var(--gris);font-size:11.5px}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;margin:1px 2px 1px 0;white-space:nowrap}
+.t-tn{background:#fef3c7;color:#92400e}.t-planilla{background:#e0e7ff;color:#3730a3}.t-varios{background:#fce7f3;color:#9d174d}.t-sinprecio{background:#fee2e2;color:#991b1b}.t-promo{background:#ede9fe;color:#5b21b6}.t-nueva{background:#dcfce7;color:#166534}.t-salio{background:#f1f5f9;color:#475569}
+.precio{border:1px solid var(--borde);border-radius:10px;padding:5px 10px;cursor:pointer;display:inline-block;min-width:96px;text-align:right;background:#fff;margin:2px 0}
+.precio:hover{border-color:var(--azul)}
+.precio.sel{border-color:var(--azul);background:#eef2ff;box-shadow:0 0 0 2px #c7d2fe}
+.precio.dif{color:var(--err);font-weight:600}
+.acc{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.acc input{width:110px;text-align:right}
+.det td{font-size:12px;padding:5px 12px;background:#fafbff}
+.vacio{padding:40px;text-align:center;color:var(--gris)}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--txt);color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;opacity:0;transition:.3s;max-width:440px;pointer-events:none}
+.toast.on{opacity:1}
+#login{position:fixed;inset:0;background:#ebebeb;display:flex;align-items:center;justify-content:center;z-index:50}
+#login[hidden]{display:none}
+#login form{background:#fff;border:1px solid #d8b4fe;border-radius:22px;padding:34px 38px;width:min(400px,92vw);box-shadow:0 10px 30px rgba(24,38,64,.08)}
+#login h2{text-align:center;margin:0 0 4px;font-size:22px}
+#login p{text-align:center;color:var(--gris);font-size:12.5px;margin:0 0 18px}
+#login input{width:100%;margin-bottom:12px;padding:12px 16px;border-radius:12px;font-size:14px}
+#login .btn{width:100%;justify-content:center;padding:13px;font-size:15px}
+#login .err{color:var(--err);font-size:12.5px;margin-bottom:10px;text-align:center}
+.cargando{padding:60px;text-align:center;color:var(--gris)}
+@media (max-width:900px){.side{display:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+ <form id="fLogin">
+  <div class="logo" style="text-align:center;margin:0 0 10px">MAHRA · Precios</div>
+  <h2>Iniciar sesión</h2>
+  <p>Usá tu usuario de los paneles. Queda abierto 30 días en este equipo.</p>
+  <input id="lU" placeholder="Usuario" autocomplete="username" autocapitalize="none">
+  <input id="lC" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <div class="err" id="lErr" hidden></div>
+  <button class="btn pri" type="submit">Ingresar</button>
+ </form>
+</div>
+<div class="app">
+ <aside class="side">
+  <div class="logo">MAHRA · Precios</div>
+  <nav class="nav">
+   <a data-v="dif" class="on">⚠️ Diferencias <span class="cnt" id="cDif"></span></a>
+   <a data-v="principal">🏷️ Lista PV 2027</a>
+   <a data-v="anteriores">🗂️ Temporadas anteriores</a>
+  </nav>
+  <div class="user" id="user"></div>
+ </aside>
+ <main class="main">
+  <div class="top">
+   <div><h1 id="titulo">Diferencias de precio</h1><div class="sub" id="sub"></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn sec" onclick="imprimir('principal')">⬇️ Lista PV 2027</button>
+    <button class="btn sec" onclick="imprimir('anteriores')">⬇️ Temporadas anteriores</button>
+   </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+   <div class="filtros">
+    <input id="q" placeholder="Buscar artículo o SKU" oninput="pintar()">
+    <select id="fm" onchange="pintar()"><option value="">Todas las marcas</option></select>
+    <select id="ft" onchange="pintar()"></select>
+   </div>
+   <div id="tabla"><div class="cargando">Cargando datos…</div></div>
+  </div>
+ </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const API='https://n8n.mahra-ai.online/webhook/precios-api', LOGIN='https://n8n.mahra-ai.online/webhook/panel-acceso', KEY='mahra_sesion_precios';
+let S=null,D=null,META=null,vista='dif',abiertos=new Set(),elegido={},ocupado=false;
+const $=s=>document.querySelector(s);
+const peso=n=>n==null||n===''||isNaN(n)?'—':'$ '+Math.round(n).toLocaleString('es-AR');
+const TAG={tn:['t-tn','Tienda Nube distinto'],promo:['t-promo','Descuento web distinto'],planilla:['t-planilla','Planilla desactualizada'],nueva:['t-nueva','No está en la planilla'],salio:['t-salio','Salió de la lista'],varios:['t-varios','Varios precios en EcommApp'],sinprecio:['t-sinprecio','Sin precio en EcommApp']};
+function sesion(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.token&&Date.parse(s.vence)>Date.now()?s:null}catch(e){return null}}
+function pedirLogin(msg){localStorage.removeItem(KEY);S=null;$('#login').hidden=false;$('#lErr').hidden=!msg;$('#lErr').textContent=msg||'';setTimeout(()=>$('#lU').focus(),50)}
+$('#fLogin').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='Ingresando…';
+ try{const r=await (await fetch(LOGIN,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({usuario:$('#lU').value.trim(),clave:$('#lC').value})})).json();
+  if(!r||!r.ok)throw new Error((r&&r.error)||'Usuario o contraseña incorrectos');
+  if(['pablo','mahra'].indexOf(r.usuario)<0)throw new Error('Ese usuario no tiene acceso a este panel');
+  S={token:r.token,usuario:r.usuario,vence:r.vence};localStorage.setItem(KEY,JSON.stringify(S));$('#login').hidden=true;cargar();
+ }catch(err){$('#lErr').textContent=err.message;$('#lErr').hidden=false}finally{b.disabled=false;b.textContent='Ingresar'}};
+const PRUEBA=new URLSearchParams(location.search).get('k');
+async function api(body){
+ const hd={'Content-Type':'text/plain','x-mahra-token':S?S.token:''};if(PRUEBA)hd['x-mahra-key']=PRUEBA;
+ const r=await fetch(API,{method:'POST',headers:hd,body:JSON.stringify(body)});
+ const j=await r.json();
+ if(j&&j.error==='sin_sesion'){pedirLogin('La sesión venció: volvé a entrar.');throw new Error('sin sesión')}
+ return j;
+}
+async function cargar(){
+ $('#tabla').innerHTML='<div class="cargando">Cargando datos…</div>';
+ try{const j=await api({accion:'datos'});if(!j.ok||!j.datos)throw new Error(j.error||'Todavía no hay datos');META=j;D=j.datos;init()}
+ catch(e){if(S)$('#tabla').innerHTML='<div class="vacio">No se pudieron cargar los datos: '+e.message+'</div>'}
+}
+function fechaHora(iso){const d=new Date(iso);return d.toLocaleDateString('es-AR')+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}
+function init(){
+ $('#user').innerHTML='Usuario <b>'+S.usuario+'</b> · <a onclick="pedirLogin()">Salir</a>';
+ $('#sub').textContent='Datos de EcommApp y Tienda Nube del '+fechaHora(D.generado)+' · planilla PV '+(META.planillas.principal.fecha||'—')+' · anteriores '+(META.planillas.anteriores.fecha||'—');
+ const fm=$('#fm'),v=fm.value;fm.innerHTML='<option value="">Todas las marcas</option>'+[...new Set(D.articulos.map(a=>a.marca))].sort().map(m=>`<option>${m}</option>`).join('');fm.value=v;
+ document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>{document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('on'));a.classList.add('on');vista=a.dataset.v;pintar()});
+ pintar();
+}
+function kpis(){
+ const A=D.articulos,c=k=>A.filter(a=>a.issues.includes(k)).length,dif=A.filter(a=>a.issues.length).length;
+ $('#cDif').textContent=dif||'';
+ $('#kpis').innerHTML=[['',`Artículos en listas`,A.filter(a=>a.lista).length,''],['',`Con diferencias`,dif,dif?'alerta':''],['tn','Tienda Nube ≠ EcommApp',c('tn'),''],['promo','Descuento web distinto',c('promo'),''],['planilla','Planilla para reimprimir',c('planilla')+c('nueva')+c('salio'),''],['varios','Varios / sin precio',c('varios')+c('sinprecio'),'']]
+  .map(([f,l,n,cl])=>`<div class="kpi ${cl}" onclick="irA('${f}')"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+}
+function irA(f){document.querySelectorAll('.nav a').forEach(x=>x.classList.toggle('on',x.dataset.v==='dif'));vista='dif';$('#ft').value=f;pintar()}
+function filtrar(A){const q=$('#q').value.trim().toUpperCase(),m=$('#fm').value,t=$('#ft').value;
+ return A.filter(a=>(!m||a.marca===m)&&(!t||vista!=='dif'||a.issues.includes(t)||(t==='planilla'&&(a.issues.includes('nueva')||a.issues.includes('salio')))||(t==='varios'&&a.issues.includes('sinprecio')))&&(!q||(a.nombre+' '+a.code+' '+a.alias).toUpperCase().includes(q)||a.variantes.some(v=>v.sku.toUpperCase().includes(q))))}
+function pintar(){
+ if(!D)return;kpis();
+ const ft=$('#ft'),prev=ft.value;ft.innerHTML='<option value="">Todas las diferencias</option>'+Object.entries(TAG).map(([k,v])=>`<option value="${k}">${v[1]}</option>`).join('');ft.value=prev;ft.style.display=vista==='dif'?'':'none';
+ $('#titulo').textContent={dif:'Diferencias de precio',principal:'Lista PV 2027',anteriores:'Temporadas anteriores'}[vista];
+ vista==='dif'?pintarDif():pintarLista(vista);
+}
+function uniq(a){return [...new Set(a)]}
+function pintarDif(){
+ const A=filtrar(D.articulos.filter(a=>a.issues.length));
+ if(!A.length){$('#tabla').innerHTML='<div class="vacio">✅ No hay diferencias con estos filtros.</div>';return}
+ let h='<table><tr><th>Marca</th><th>Artículo</th><th>Qué pasa</th><th class="n">EcommApp</th><th class="n">Última planilla</th><th class="n">Tienda Nube</th><th class="n">Precio correcto</th></tr>';
+ A.forEach(a=>{
+  const ecs=uniq(a.variantes.map(v=>v.ecomm)).sort((x,y)=>y-x),tns=uniq(a.variantes.filter(v=>v.tn!=null).map(v=>v.tn)).sort((x,y)=>y-x);
+  const box=(val,dif)=>val==null?'':`<span class="precio ${dif?'dif':''} ${elegido[a.k]==val?'sel':''}" onclick="elegir('${a.k}',${val})" title="Usar este precio">${peso(val)}</span>`;
+  const promos=uniq(a.variantes.filter(v=>v.tn!=null&&v.tnpub).map(v=>v.tnpromo||0));
+  const promoTxt=promos.filter(x=>x).length?'<div class="mini">promo '+promos.filter(x=>x).map(peso).join(' / ')+'</div>':'';
+  const pl=a.planilla;
+  h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}${a.alias?' ('+a.alias+')':''}</div><div class="mini">${a.temps.join(', ')} · stock ${a.stock} · ${a.lista?(a.lista==='principal'?'Lista PV':'Anteriores')+(a.desc?' '+a.desc+'%':''):'fuera de lista'} · <a href="#" onclick="ver('${a.k}');return false">${abiertos.has(a.k)?'ocultar':'ver'} variantes</a></div></td>
+  <td>${a.issues.map(k=>`<span class="tag ${TAG[k][0]}">${TAG[k][1]}</span>`).join('')}</td>
+  <td class="n">${ecs.map(v=>box(v,ecs.length>1||v<1000)).join('<br>')}</td>
+  <td class="n">${pl?box(pl.precio,a.issues.includes('planilla')&&Math.abs(pl.precio-a.precio)>1)+(pl.desc?'<div class="mini">'+pl.desc+'% · transf. '+peso(pl.transf)+'</div>':''):'<span class="mini">no está</span>'}</td>
+  <td class="n">${tns.length?tns.map(v=>box(v,a.variantes.some(x=>x.tn===v&&Math.abs(x.tn-x.ecomm)>1))).join('<br>')+promoTxt:'<span class="mini">no vinculado</span>'}</td>
+  <td class="n"><div class="acc"><input id="p_${a.k}" placeholder="$ precio" inputmode="numeric" value="${elegido[a.k]?Math.round(elegido[a.k]):''}"><button class="btn pri sm" onclick="aplicar('${a.k}',this)">Aplicar</button></div></td></tr>`;
+  if(abiertos.has(a.k))h+=a.variantes.map(v=>`<tr class="det"><td></td><td colspan="2">${v.sku} <span class="mini">· stock ${v.stock}${v.tnprod?' · '+v.tnprod+(v.tnpub===false?' (no publicado)':''):''}</span></td><td class="n">${peso(v.ecomm)}</td><td></td><td class="n">${v.tn==null?'—':peso(v.tn)+(v.tnpromo?' <span class="mini">promo '+peso(v.tnpromo)+'</span>':'')}</td><td></td></tr>`).join('');
+ });
+ $('#tabla').innerHTML=h+'</table>';
+}
+function ver(k){abiertos.has(k)?abiertos.delete(k):abiertos.add(k);pintar()}
+function elegir(k,val){elegido[k]=val;pintar()}
+async function aplicar(k,btn){
+ const a=D.articulos.find(x=>x.k===k),v=Math.round(+(($('#p_'+CSS.escape(k)).value||'').replace(/[^0-9]/g,'')));
+ if(!v||v<1000)return toast('Elegí un precio tocando una de las columnas o escribilo en el campo.');
+ if(!confirm(`¿Poner ${peso(v)} a ${a.nombre} (${a.variantes.length} variantes) en EcommApp y en Tienda Nube?`+(a.desc?`\nEn la web queda con ${a.desc}% de descuento: ${peso(v*(1-a.desc/100))}.`:'')))return;
+ btn.disabled=true;btn.textContent='Aplicando…';
+ try{const r=await api({accion:'aplicar',k:k,precio:v});
+  if(r.articulo){const i=D.articulos.findIndex(x=>x.k===k);D.articulos[i]=r.articulo}
+  delete elegido[k];
+  toast((r.ok?'✅ Listo: ':'⚠️ Aplicado con errores: ')+`EcommApp ${r.ecomm?r.ecomm.cambiadas:0} cambiadas${r.ecomm&&r.ecomm.errores?', '+r.ecomm.errores+' con error':''} · Tienda Nube ${r.tn?r.tn.cambiadas:0}${r.tn&&r.tn.errores?', '+r.tn.errores+' con error':''}${r.error&&r.error!=='parcial'?' · '+r.error:''}`);
+  pintar();
+ }catch(e){toast('No se pudo aplicar: '+e.message);btn.disabled=false;btn.textContent='Aplicar'}
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),6000)}
+function filasLista(cual){return D.articulos.filter(a=>a.lista===cual).sort((x,y)=>x.marca.localeCompare(y.marca)||x.nombre.localeCompare(y.nombre))}
+function pintarLista(cual){
+ const A=filtrar(filasLista(cual));
+ let h='<table><tr><th>Marca</th><th>Artículo</th><th class="n">Precio lista</th><th class="n">3 - 6 cuotas sin interés</th><th>Desc.</th><th class="n">Transferencia</th><th class="n">Stock</th><th></th></tr>';
+ A.forEach(a=>{const cam=a.issues.filter(i=>i==='planilla'||i==='nueva');h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}-${a.temps[0]}${a.alias?' ('+a.alias+')':''}</div>${a.temps.length>1?'<div class="mini">también '+a.temps.slice(1).join(', ')+'</div>':''}</td><td class="n">${peso(a.precio)}</td><td class="n" style="${a.desc?'color:#b3261e':''}">${peso(a.cuotas)}</td><td>${a.desc?a.desc+'%':'S/DESC'}</td><td class="n"><b>${peso(a.transf)}</b></td><td class="n">${a.stock}</td><td>${cam.map(k=>`<span class="tag ${TAG[k][0]}">${k==='nueva'?'Nueva':'Cambió'}</span>`).join('')}</td></tr>`});
+ $('#tabla').innerHTML=A.length?h+'</table>':'<div class="vacio">Sin artículos.</div>';
+}
+async function imprimir(cual){
+ if(!D)return;
+ const A=filasLista(cual),VAC=META.vacios||[];
+ const tit=cual==='principal'?'LISTA DE PRECIOS PRIMAVERA-VERANO 2027':'LISTA DE PRECIOS · TEMPORADAS ANTERIORES';
+ const hoy=new Date().toLocaleDateString('es-AR');
+ let h=`<html><head><meta charset="utf-8"><title>${tit} ${hoy}</title><style>@page{size:A4;margin:10mm}body{font:9pt Helvetica,Arial,sans-serif;color:#000}h2{text-align:center;margin:0 0 2px;font-size:14pt}.s{text-align:center;color:#555;font-size:8pt;margin-bottom:8px}
+ .m{break-inside:avoid;margin-bottom:12px}table{width:100%;border-collapse:collapse;border:1px solid #555}th{background:#d9d9d9;font-size:8pt;padding:3px;border-bottom:1px solid #555}td{padding:2px 4px;border-bottom:1px solid #ccc}tr:nth-child(odd) td{background:#f5f5f5}.n{text-align:right}.c{text-align:center}.r{color:#b3261e}.b{font-weight:bold}.x{color:#666;font-size:6.5pt}td.v{height:16px}</style></head><body><h2>${tit}</h2><div class="s">Actualizada al ${hoy} · Precios en pesos</div>`;
+ uniq(A.map(a=>a.marca)).forEach(m=>{
+  const G=A.filter(a=>a.marca===m);
+  h+=`<div class="m"><table><tr><th style="width:17%">MARCA</th><th>ARTÍCULO</th><th style="width:12%">PRECIO<br>LISTA</th><th colspan="2" style="width:21%">3 - 6 CUOTAS SIN INTERÉS</th><th style="width:16%">TRANSFERENCIA</th></tr>`;
+  G.forEach(a=>h+=`<tr><td>${m}</td><td><span class="b">${a.nombre}-${a.temps[0]}${a.alias?' ('+a.alias+')':''}</span>${a.temps.length>1?'<br><span class="x">también '+a.temps.slice(1).join(', ')+'</span>':''}</td><td class="n">${a.precio?peso(a.precio):''}</td><td class="n ${a.desc?'r':''}">${a.precio?peso(a.cuotas):''}</td><td class="c ${a.desc?'r':''}">${a.desc?a.desc+'%':'S/DESC'}</td><td class="n b">${a.precio?peso(a.transf):''}</td></tr>`);
+  if(VAC.includes(m))for(let k=0;k<5;k++)h+=`<tr><td class="v">${m}</td><td></td><td></td><td></td><td></td><td></td></tr>`;
+  h+='</table></div>';
+ });
+ const w=window.open('','_blank');w.document.write(h+'</body></html>');w.document.close();setTimeout(()=>w.print(),400);
+ setTimeout(async()=>{
+  if(!confirm('¿La imprimiste o la guardaste? Si confirmás, queda como "última planilla" y las diferencias de planilla se comparan desde hoy.'))return;
+  try{const r=await api({accion:'guardar',clave:'planilla-'+cual,filas:A.map(a=>({k:a.k,marca:a.marca,nombre:a.nombre,alias:a.alias,temps:a.temps,precio:a.precio,desc:a.desc,cuotas:a.cuotas,transf:a.transf}))});
+   if(!r.ok)throw new Error(r.error||'error');
+   META.planillas[cual]={fecha:hoy,usuario:S.usuario};
+   D.articulos.forEach(a=>{if(a.lista===cual){a.planilla={lista:cual,precio:a.precio,desc:a.desc,cuotas:a.cuotas,transf:a.transf};a.issues=a.issues.filter(i=>i!=='planilla'&&i!=='nueva')}if(!a.lista&&a.planilla&&a.planilla.lista===cual){a.planilla=null;a.issues=a.issues.filter(i=>i!=='salio')}});
+   init();toast('✅ Planilla guardada como la última impresa.');
+  }catch(e){toast('No se pudo guardar la planilla: '+e.message)}
+ },1500);
+}
+S=sesion();
+if(PRUEBA&&!S)S={token:'',usuario:'prueba',vence:'2099-01-01'};
+if(!S)pedirLogin();else cargar();
+</script>
+</body>
+</html>
