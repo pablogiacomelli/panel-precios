@@ -93,6 +93,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <div class="top">
    <div><h1 id="titulo">Diferencias de precio</h1><div class="sub" id="sub"></div></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn pri" id="bRefrescar" onclick="refrescar(this)" title="Vuelve a leer EcommApp y Tienda Nube ahora (tarda unos segundos)">🔄 Actualizar</button>
     <button class="btn sec" onclick="imprimir('principal')">⬇️ Lista PV 2027</button>
     <button class="btn sec" onclick="imprimir('anteriores')">⬇️ Temporadas anteriores</button>
    </div>
@@ -135,6 +136,13 @@ async function cargar(){
  $('#tabla').innerHTML='<div class="cargando">Cargando datos…</div>';
  try{const j=await api({accion:'datos'});if(!j.ok||!j.datos)throw new Error(j.error||'Todavía no hay datos');META=j;D=j.datos;init()}
  catch(e){if(S)$('#tabla').innerHTML='<div class="vacio">No se pudieron cargar los datos: '+e.message+'</div>'}
+}
+// 03/12/2026: boton Actualizar. Rearma los datos como la corrida de las 06:30 y los muestra.
+async function refrescar(btn){
+ if(ocupado)return;ocupado=true;btn.disabled=true;btn.textContent='Actualizando…';
+ try{const j=await api({accion:'refrescar'});if(!j.ok||!j.datos)throw new Error(j.error||'sin datos');META=j;D=j.datos;init();toast('Datos actualizados: '+fechaHora(D.generado))}
+ catch(e){toast('No se pudo actualizar: '+e.message)}
+ finally{ocupado=false;btn.disabled=false;btn.textContent='🔄 Actualizar'}
 }
 function fechaHora(iso){const d=new Date(iso);return d.toLocaleDateString('es-AR')+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}
 function init(){
