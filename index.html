@@ -181,7 +181,7 @@ function pintarDif(){
   h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}${a.alias?' ('+a.alias+')':''}</div><div class="mini">${a.temps.join(', ')} · stock ${a.stock} · ${a.lista?(a.lista==='principal'?'Lista PV':'Anteriores')+(a.desc?' '+a.desc+'%':''):'fuera de lista'} · <a href="#" onclick="ver('${a.k}');return false">${abiertos.has(a.k)?'ocultar':'ver'} temporadas</a></div></td>
   <td>${a.issues.map(k=>`<span class="tag ${TAG[k][0]}">${TAG[k][1]}</span>`).join('')}</td>
   <td class="n">${ecs.map(v=>box(v,ecs.length>1||v<1000)).join('<br>')}</td>
-  <td class="n">${pl?box(pl.precio,a.issues.includes('planilla')&&Math.abs(pl.precio-a.precio)>1)+(pl.desc?'<div class="mini">'+pl.desc+'% · transf. '+peso(pl.transf)+'</div>':''):'<span class="mini">no está</span>'}</td>
+  <td class="n">${pl?box(pl.precio,a.issues.includes('planilla')&&Math.abs(pl.precio-a.precio)>1)+(pl.desc?'<div class="mini">'+pl.desc+'% · transf. '+peso(pl.transf)+'</div>':''):'<span class="mini">no está</span>'}${btnAnotar(a)}</td>
   <td class="n">${tns.length?tns.map(v=>box(v,a.variantes.some(x=>x.tn===v&&Math.abs(x.tn-x.ecomm)>1))).join('<br>')+promoTxt:'<span class="mini">no vinculado</span>'}</td>
   <td class="n"><div class="acc"><input id="p_${a.k}" placeholder="$ precio" inputmode="numeric" value="${elegido[a.k]?Math.round(elegido[a.k]):''}"><button class="btn pri sm" onclick="aplicar('${a.k}',this)">Aplicar</button></div>${descCtl(a)}</td></tr>`;
   if(abiertos.has(a.k))h+=filasVar(a,'dif');
@@ -230,6 +230,23 @@ async function descuento(k,btn){
   pintar();
  }catch(e){toast('No se pudo guardar el descuento: '+e.message);btn.disabled=false;btn.textContent='Guardar'}
 }
+// 11/12/2026 (pedido de Pablo): anotar un artículo en la última planilla sin reimprimir la lista.
+function btnAnotar(a,chico){
+ if(!a.lista||!(a.issues.includes('nueva')||a.issues.includes('planilla')))return '';
+ const txt=a.issues.includes('nueva')?'Anotar en planilla':'Actualizar en planilla';
+ return chico?` <a href="#" class="mini" onclick="anotar('${a.k}',this);return false">${txt}</a>`:`<div style="margin-top:6px"><button class="btn sec sm" onclick="anotar('${a.k}',this)" title="Lo suma a la última planilla con el precio de hoy, sin reimprimir">${txt}</button></div>`;
+}
+async function anotar(k,btn){
+ const a=D.articulos.find(x=>x.k===k);if(!a)return;
+ const lista=a.lista==='principal'?'Lista PV 2027':'Temporadas anteriores';
+ if(!confirm(`¿Anotar ${a.nombre} en la planilla de ${lista}?\n\nLista ${peso(a.precio)} · cuotas ${peso(a.cuotas)}${a.desc?' ('+a.desc+'% desc.)':''} · transferencia ${peso(a.transf)}.\n\nNo se reimprime nada ni cambia la fecha de la última impresión. Usalo si ya lo anotaste a mano en el papel.`))return;
+ const t=btn.textContent;btn.disabled=true;btn.textContent='Anotando…';
+ try{const r=await api({accion:'anotar',k:k});
+  if(!r.ok)throw new Error({articulo_no_encontrado:'no se encontró el artículo',fuera_de_lista:'el artículo no está en ninguna lista',sin_precio:'el artículo no tiene precio'}[r.error]||r.error||'error');
+  const i=D.articulos.findIndex(x=>x.k===k);if(r.articulo&&i>=0)D.articulos[i]=r.articulo;
+  toast('✅ '+a.nombre+' quedó anotado en la planilla de '+lista+'.');pintar();
+ }catch(e){toast('No se pudo anotar: '+e.message);btn.disabled=false;btn.textContent=t}
+}
 function ver(k){abiertos.has(k)?abiertos.delete(k):abiertos.add(k);pintar()}
 function elegir(k,val){elegido[k]=val;pintar()}
 async function aplicar(k,btn){
@@ -260,7 +277,7 @@ function filasLista(cual){return D.articulos.filter(a=>a.lista===cual).sort((x,y
 function pintarLista(cual){
  const A=filtrar(filasLista(cual));
  let h='<table><tr><th>Marca</th><th>Artículo</th><th class="n">Precio lista</th><th class="n">3 - 6 cuotas sin interés</th><th>Desc.</th><th class="n">Transferencia</th><th class="n">Stock</th><th class="n">Cambiar precio</th></tr>';
- A.forEach(a=>{const cam=a.issues.filter(i=>i==='planilla'||i==='nueva'),tb=tambien(a);h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}-${a.temps[0]}${a.alias?' ('+a.alias+')':''} ${cam.map(k=>`<span class="tag ${TAG[k][0]}">${k==='nueva'?'Nueva':'Cambió'}</span>`).join('')}</div><div class="mini">${tb?tb+' · ':''}<a href="#" onclick="ver('${a.k}');return false">${abiertos.has(a.k)?'ocultar':'ver'} temporadas</a></div></td><td class="n">${peso(a.precio)}</td><td class="n" style="${a.desc?'color:#b3261e':''}">${peso(a.cuotas)}</td><td>${descCtl(a)}</td><td class="n"><b>${peso(a.transf)}</b></td><td class="n">${a.stock}</td><td class="n"><div class="acc"><input id="p_${a.k}" placeholder="$ precio" inputmode="numeric" style="width:100px"><button class="btn pri sm" onclick="aplicar('${a.k}',this)">Aplicar</button></div></td></tr>`;
+ A.forEach(a=>{const cam=a.issues.filter(i=>i==='planilla'||i==='nueva'),tb=tambien(a);h+=`<tr><td>${a.marca}</td><td><div class="art">${a.nombre}-${a.temps[0]}${a.alias?' ('+a.alias+')':''} ${cam.map(k=>`<span class="tag ${TAG[k][0]}">${k==='nueva'?'Nueva':'Cambió'}</span>`).join('')}${cam.length?btnAnotar(a,1):''}</div><div class="mini">${tb?tb+' · ':''}<a href="#" onclick="ver('${a.k}');return false">${abiertos.has(a.k)?'ocultar':'ver'} temporadas</a></div></td><td class="n">${peso(a.precio)}</td><td class="n" style="${a.desc?'color:#b3261e':''}">${peso(a.cuotas)}</td><td>${descCtl(a)}</td><td class="n"><b>${peso(a.transf)}</b></td><td class="n">${a.stock}</td><td class="n"><div class="acc"><input id="p_${a.k}" placeholder="$ precio" inputmode="numeric" style="width:100px"><button class="btn pri sm" onclick="aplicar('${a.k}',this)">Aplicar</button></div></td></tr>`;
   if(abiertos.has(a.k))h+=filasVar(a,'lista')});
  $('#tabla').innerHTML=A.length?h+'</table>':'<div class="vacio">Sin artículos.</div>';
 }
