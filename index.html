@@ -218,18 +218,20 @@ function tambien(a){
 }
 function descCtl(a){return `<div class="acc" style="margin-top:6px"><span class="mini">Desc.</span><input class="dsc" id="d_${a.k}" inputmode="decimal" value="${a.desc||0}" style="width:58px;padding:5px 8px"><span class="mini">%</span><button class="btn sec sm" onclick="descuento('${a.k}',this)" title="Cambia el descuento en la planilla y en Tienda Nube. Con 0 saca la promo de la tienda">Guardar</button></div>`}
 async function descuento(k,btn){
+ if(ocupado)return toast('Esperá a que termine el cambio anterior.');
  const a=D.articulos.find(x=>x.k===k),d=Number(($('#d_'+CSS.escape(k)).value||'').replace(',','.'));
  if(isNaN(d)||d<0||d>90)return toast('El descuento tiene que ser un número entre 0 y 90.');
  // 29/12/2026 (Pablo): si el panel ya tiene ese descuento igual se puede guardar, para corregir la promo que haya quedado distinta en Tienda Nube.
  const igual=d===(a.desc||0);
  const promo=Math.round(a.precio*(1-d/100));
  if(!confirm(`${igual?`El panel ya tiene ${a.nombre} ${d?'con '+d+'%':'sin descuento'}. ¿Dejar igual la tienda?`:`¿Cambiar el descuento de ${a.nombre} a ${d}%?`}\n\nPlanilla: ${peso(a.precio)} → ${d?peso(promo)+' en cuotas':'sin descuento'}.\nTienda Nube: ${d?'precio promocional '+peso(promo):'se quita el precio promocional'}${a.lista==='principal'?' (solo variantes V27)':''}.\nEcommApp no cambia.`))return;
- btn.disabled=true;btn.textContent='Guardando…';
+ ocupado=true;btn.disabled=true;btn.textContent='Guardando…';
  try{const r=await api({accion:'aplicar',k:k,desc:d});
   if(r.articulo){const i=D.articulos.findIndex(x=>x.k===k);D.articulos[i]=r.articulo}
   toast((r.ok?'✅ Descuento guardado: ':'⚠️ Guardado con errores: ')+`${d}% · Tienda Nube ${r.tn?r.tn.cambiadas:0} variantes${r.tn&&r.tn.errores?', '+r.tn.errores+' con error':''}${r.error&&r.error!=='parcial'?' · '+r.error:''}. La planilla se actualiza al descargarla.`);
   pintar();
  }catch(e){toast('No se pudo guardar el descuento: '+e.message);btn.disabled=false;btn.textContent='Guardar'}
+ finally{ocupado=false}
 }
 // 11/12/2026 (pedido de Pablo): anotar un artículo en la última planilla sin reimprimir la lista.
 function btnAnotar(a,chico){
@@ -251,12 +253,13 @@ async function anotar(k,btn){
 function ver(k){abiertos.has(k)?abiertos.delete(k):abiertos.add(k);pintar()}
 function elegir(k,val){elegido[k]=val;pintar()}
 async function aplicar(k,btn){
+ if(ocupado)return toast('Esperá a que termine el cambio anterior.');
  const a=D.articulos.find(x=>x.k===k),v=Math.round(+(($('#p_'+CSS.escape(k)).value||'').replace(/[^0-9]/g,'')));
  if(!v||v<1000)return toast('Elegí un precio tocando una de las columnas o escribilo en el campo.');
  const s=selDe(k),vids=[...s],vs=vids.length?a.variantes.filter(x=>s.has(x.vid)):a.variantes;
  const tsel=uniq(vs.map(x=>x.temp)).join(', ');
  if(!confirm(`¿Poner ${peso(v)} a ${a.nombre} en EcommApp y en Tienda Nube?\n\n${vids.length?'Solo las temporadas tildadas: '+tsel+' ('+vs.length+' variantes).':'Todas las variantes ('+vs.length+', temporadas '+tsel+'). Para cambiar solo algunas temporadas, abrí “ver temporadas” y tildalas.'}`+(a.desc?`\nEn la web queda con ${a.desc}% de descuento: ${peso(v*(1-a.desc/100))}.`:'')))return;
- btn.disabled=true;btn.textContent='Aplicando…';
+ ocupado=true;btn.disabled=true;btn.textContent='Aplicando…';
  try{const r=await api(vids.length?{accion:'aplicar',k:k,precio:v,vids:vids}:{accion:'aplicar',k:k,precio:v});
   if(r.ok||r.ecomm)delete SEL[k];
   if(r.articulo){const i=D.articulos.findIndex(x=>x.k===k);D.articulos[i]=r.articulo}
@@ -264,6 +267,7 @@ async function aplicar(k,btn){
   toast((r.ok?'✅ Listo: ':'⚠️ Aplicado con errores: ')+`EcommApp ${r.ecomm?r.ecomm.cambiadas:0} cambiadas${r.ecomm&&r.ecomm.errores?', '+r.ecomm.errores+' con error':''} · Tienda Nube ${r.tn?r.tn.cambiadas:0}${r.tn&&r.tn.errores?', '+r.tn.errores+' con error':''}${r.error&&r.error!=='parcial'?' · '+r.error:''}`);
   pintar();
  }catch(e){toast('No se pudo aplicar: '+e.message);btn.disabled=false;btn.textContent='Aplicar'}
+ finally{ocupado=false}
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),6000)}
 function pintarTodos(){
