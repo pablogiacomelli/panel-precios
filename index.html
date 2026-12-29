@@ -216,13 +216,14 @@ function tambien(a){
  const partes=[];if(mismo.length)partes.push('también '+mismo.join(', '));if(otros.length)partes.push(otros.join(' · '));
  return partes.join(' · ');
 }
-function descCtl(a){return `<div class="acc" style="margin-top:6px"><span class="mini">Desc.</span><input class="dsc" id="d_${a.k}" inputmode="decimal" value="${a.desc||0}" style="width:58px;padding:5px 8px"><span class="mini">%</span><button class="btn sec sm" onclick="descuento('${a.k}',this)" title="Cambia el descuento solo en la planilla y en Tienda Nube">Guardar</button></div>`}
+function descCtl(a){return `<div class="acc" style="margin-top:6px"><span class="mini">Desc.</span><input class="dsc" id="d_${a.k}" inputmode="decimal" value="${a.desc||0}" style="width:58px;padding:5px 8px"><span class="mini">%</span><button class="btn sec sm" onclick="descuento('${a.k}',this)" title="Cambia el descuento en la planilla y en Tienda Nube. Con 0 saca la promo de la tienda">Guardar</button></div>`}
 async function descuento(k,btn){
  const a=D.articulos.find(x=>x.k===k),d=Number(($('#d_'+CSS.escape(k)).value||'').replace(',','.'));
  if(isNaN(d)||d<0||d>90)return toast('El descuento tiene que ser un número entre 0 y 90.');
- if(d===a.desc)return toast('Ese ya es el descuento actual.');
+ // 29/12/2026 (Pablo): si el panel ya tiene ese descuento igual se puede guardar, para corregir la promo que haya quedado distinta en Tienda Nube.
+ const igual=d===(a.desc||0);
  const promo=Math.round(a.precio*(1-d/100));
- if(!confirm(`¿Cambiar el descuento de ${a.nombre} a ${d}%?\n\nPlanilla: ${peso(a.precio)} → ${d?peso(promo)+' en cuotas':'sin descuento'}.\nTienda Nube: ${d?'precio promocional '+peso(promo):'se quita el precio promocional'}${a.lista==='principal'?' (solo variantes V27)':''}.\nEcommApp no cambia.`))return;
+ if(!confirm(`${igual?`El panel ya tiene ${a.nombre} ${d?'con '+d+'%':'sin descuento'}. ¿Dejar igual la tienda?`:`¿Cambiar el descuento de ${a.nombre} a ${d}%?`}\n\nPlanilla: ${peso(a.precio)} → ${d?peso(promo)+' en cuotas':'sin descuento'}.\nTienda Nube: ${d?'precio promocional '+peso(promo):'se quita el precio promocional'}${a.lista==='principal'?' (solo variantes V27)':''}.\nEcommApp no cambia.`))return;
  btn.disabled=true;btn.textContent='Guardando…';
  try{const r=await api({accion:'aplicar',k:k,desc:d});
   if(r.articulo){const i=D.articulos.findIndex(x=>x.k===k);D.articulos[i]=r.articulo}
